@@ -1,12 +1,13 @@
 apiVersion: v2
 name: monitoring-homeserver
-description: Wrapper chart for a lightweight Prometheus + Grafana (Dex login) on the k3s homeserver
+description: Wrapper chart for kube-prometheus-stack (Prometheus Operator) + Grafana (Dex login) on the k3s homeserver
 type: application
-version: 0.1.0
+version: 0.2.0
 dependencies:
-  - name: prometheus
-    version: 31.0.2          # Prometheus v3.16.0
+  - name: kube-prometheus-stack
+    version: 94.6.0         
     repository: https://prometheus-community.github.io/helm-charts
   - name: grafana
     version: 14.8.0          # Grafana 13.4.0 (chart moved from grafana/ to grafana-community/)
     repository: https://grafana-community.github.io/helm-charts
+ 

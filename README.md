@@ -1,10 +1,10 @@
 # homeserver-monitoring
 
-Lightweight monitoring for the k3s homeserver: Prometheus collects metrics and Grafana shows them at `https://grafana.tilheini.ch`. Users sign in to Grafana through [Dex](https://github.com/Tilusch/homeserver-dex) (GitHub). It's a wrapper Helm chart, deployed by the `monitoring` Application in [homeserver-argocd](https://github.com/Tilusch/homeserver-argocd).
+Lightweight monitoring for the k3s homeserver: kube-prometheus-stack (Prometheus Operator) collects metrics and Grafana shows them at `https://grafana.tilheini.ch`. Users sign in to Grafana through [Dex](https://github.com/Tilusch/homeserver-dex) (GitHub). It's a wrapper Helm chart, deployed by the `monitoring` Application in [homeserver-argocd](https://github.com/Tilusch/homeserver-argocd). That Application uses `ServerSideApply=true`, because the operator's CRDs are too big for a normal apply.
 
 ```
-Chart.yaml       # depends on prometheus-community/prometheus and grafana-community/grafana (pins versions)
-values.yaml      # upstream values under `prometheus:` and `grafana:`
+Chart.yaml       # depends on prometheus-community/kube-prometheus-stack and grafana-community/grafana (pins versions)
+values.yaml      # upstream values under `kube-prometheus-stack:` and `grafana:`
 renovate.json    # Renovate: chart + GitHub Actions updates
 .github/workflows/helm-template.yaml   # CI: renders the chart on every PR
 ```
@@ -13,14 +13,35 @@ renovate.json    # Renovate: chart + GitHub Actions updates
 
 | Component | Purpose | Exposed |
 |---|---|---|
-| Prometheus server | Scrapes and stores metrics (15 days, max 4 GB on a 5Gi volume) | No (no login of its own) |
+| Prometheus Operator | Turns ServiceMonitors and PodMonitors into scrape config | No |
+| Prometheus | Scrapes and stores metrics (15 days, max 4 GB on a 5Gi volume) | No (no login of its own) |
 | node-exporter | Host metrics (CPU, memory, disk, network) | No |
 | kube-state-metrics | Kubernetes object state (pods, deployments, ...) | No |
 | Grafana | Dashboards, Dex login only | `grafana.tilheini.ch` |
 
-This is the plain `prometheus` chart, not `kube-prometheus-stack`, so there is no operator and there are no CRDs. Alertmanager and pushgateway are turned off. Prometheus finds targets through the Kubernetes API, so any pod or service with the `prometheus.io/scrape: "true"` annotation gets scraped.
+Alertmanager, the default alert rules and the chart's own Grafana are turned off. So are the controller-manager, scheduler, kube-proxy and etcd monitors, because k3s runs those inside its own binary.
 
 Grafana comes with a `Prometheus` datasource and a **Homeserver** folder of dashboards: Node Exporter Full and Kubernetes Views (Global, Namespaces, Pods).
+
+## Scraping an app
+
+Prometheus picks up every ServiceMonitor and PodMonitor in every namespace, with no special label (`serviceMonitorSelectorNilUsesHelmValues` and `podMonitorSelectorNilUsesHelmValues` are `false`). Many charts have a `serviceMonitor.enabled` value for this. Otherwise add one next to the app:
+
+```yaml
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: my-app
+  namespace: my-app
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: my-app
+  endpoints:
+    - port: metrics          # name of the Service port
+```
+
+A PodMonitor looks the same with `podMetricsEndpoints` instead of `endpoints`. `prometheus.io/scrape` annotations are not used any more.
 
 ## Login
 
@@ -67,16 +88,19 @@ Secrets never go into Git. Grafana reads them from the `grafana-secrets` Secret 
 ```bash
 kubectl -n monitoring get pods,ingress,certificate,pvc
 ```
+```bash
+kubectl get servicemonitors,podmonitors -A
+```
 
 All pods should be `Running` and the certificate `READY=True`. Open https://grafana.tilheini.ch. It should send you to GitHub through Dex and land you on the home page.
 
 To look at Prometheus itself (targets, raw queries):
 
 ```bash
-kubectl -n monitoring port-forward svc/prometheus-server 9090:80
+kubectl -n monitoring port-forward svc/kps-prometheus 9090:9090
 ```
 
-Then open http://localhost:9090/targets.
+Then open http://localhost:9090/targets. Each ServiceMonitor or PodMonitor shows up as `serviceMonitor/<namespace>/<name>/<n>` or `podMonitor/...`.
 
 ## Troubleshooting
 
@@ -85,7 +109,8 @@ Then open http://localhost:9090/targets.
 - **Dex: "Invalid client_secret" or "Unregistered redirect_uri":** `oidc-client-secret` doesn't match `GRAFANA_CLIENT_SECRET`, or Dex wasn't restarted after adding it.
 - **Grafana can't reach `dex.tilheini.ch`:** same as in homeserver-dex: the pod must reach Dex through the public IP, or through a CoreDNS rewrite to Traefik.
 - **Dashboards missing:** they're downloaded from grafana.com by the `download-dashboards` init container. Check `kubectl -n monitoring logs deploy/grafana -c download-dashboards`.
-- **Logs:** `kubectl -n monitoring logs deploy/grafana` and `kubectl -n monitoring logs deploy/prometheus-server -c prometheus-server`
+- **Monitor not in the targets list:** the operator logs say why it was skipped (`kubectl -n monitoring logs deploy/kps-operator`). A ServiceMonitor's `port` is the Service port's *name*, not its number.
+- **Logs:** `kubectl -n monitoring logs deploy/grafana` and `kubectl -n monitoring logs prometheus-kps-prometheus-0 -c prometheus`
 
 ## Local preview
 
