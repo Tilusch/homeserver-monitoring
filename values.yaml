@@ -1,0 +1,170 @@
+# Everything under `prometheus:` is passed to the upstream prometheus-community/prometheus chart.
+# Plain Prometheus server, no operator and no CRDs. It discovers targets through the Kubernetes API
+# (nodes, cAdvisor, pods/services with prometheus.io/scrape annotations) plus node-exporter and kube-state-metrics.
+prometheus:
+  server:
+    fullnameOverride: prometheus-server   # stable Service name, used by the Grafana datasource below
+
+    global:
+      scrape_interval: 1m
+      evaluation_interval: 1m
+
+    retention: 15d
+    retentionSize: 4GB          # stays below the 5Gi volume; oldest data is dropped first
+
+    persistentVolume:
+      enabled: true
+      size: 5Gi                 # k3s local-path (default StorageClass)
+
+    resources:
+      requests: { cpu: 50m, memory: 256Mi }
+
+    # Not exposed: Prometheus has no login. Query it through Grafana (Explore) or a port-forward.
+    ingress:
+      enabled: false
+
+  configmapReload:
+    prometheus:
+      resources:
+        requests: { cpu: 5m, memory: 16Mi }
+
+  # --- Left out to keep it light ---
+  alertmanager:
+    enabled: false
+  prometheus-pushgateway:
+    enabled: false
+
+  kube-state-metrics:
+    enabled: true
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+
+  prometheus-node-exporter:
+    enabled: true
+    resources:
+      requests: { cpu: 10m, memory: 16Mi }
+
+# Everything under `grafana:` is passed to the upstream grafana-community/grafana chart.
+grafana:
+  fullnameOverride: grafana
+
+  testFramework:
+    enabled: false              # helm test pod, not needed under Argo CD
+
+  # Admin credentials come from `grafana-secrets` (see README). The local admin is only a fallback:
+  # the login form is disabled, so people sign in through Dex.
+  admin:
+    existingSecret: grafana-secrets
+    userKey: admin-user
+    passwordKey: admin-password
+
+  # The OAuth client secret shared with Dex, read by Grafana as an env var (never in the ConfigMap).
+  envValueFrom:
+    GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+      secretKeyRef:
+        name: grafana-secrets
+        key: oidc-client-secret
+
+  grafana.ini:
+    server:
+      root_url: https://grafana.tilheini.ch
+    analytics:
+      check_for_updates: false
+      reporting_enabled: false
+    users:
+      allow_sign_up: false
+    auth:
+      disable_login_form: true            # Dex only
+    auth.basic:
+      enabled: false
+    auth.anonymous:
+      enabled: false
+    auth.generic_oauth:
+      enabled: true
+      name: GitHub
+      icon: github
+      client_id: grafana
+      scopes: openid profile email
+      auth_url: https://dex.tilheini.ch/auth
+      token_url: https://dex.tilheini.ch/token
+      api_url: https://dex.tilheini.ch/userinfo
+      use_pkce: true
+      auto_login: true                    # skip Grafana's login page, go straight to Dex
+      allow_sign_up: true                 # create the Grafana user on first Dex login
+      email_attribute_path: email
+      login_attribute_path: email
+      name_attribute_path: name
+      # Dex has no groups (no GitHub org), so access is granted by email.
+      # Listed emails become Grafana admins; everyone else gets '' and, with
+      # role_attribute_strict, is refused. Add more emails, or a `|| contains([...], email) && 'Viewer'` branch.
+      role_attribute_path: "contains(['trash4til@gmail.com'], email) && 'GrafanaAdmin' || ''"
+      role_attribute_strict: true
+      allow_assign_grafana_admin: true
+
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+    hosts:
+      - grafana.tilheini.ch
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.tilheini.ch
+
+  # Keeps users, preferences and dashboards edited in the UI (SQLite) across restarts.
+  persistence:
+    enabled: true
+    size: 1Gi
+  deploymentStrategy:
+    type: Recreate              # never two pods on the same SQLite volume
+
+  resources:
+    requests: { cpu: 20m, memory: 128Mi }
+
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          uid: prometheus
+          type: prometheus
+          access: proxy
+          url: http://prometheus-server.monitoring.svc
+          isDefault: true
+          jsonData:
+            timeInterval: 1m              # matches the scrape interval
+
+  # Dashboards downloaded from grafana.com at startup. Bump `revision` to update one.
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: default
+          orgId: 1
+          folder: Homeserver
+          type: file
+          disableDeletion: true
+          editable: true
+          options:
+            path: /var/lib/grafana/dashboards/default
+
+  dashboards:
+    default:
+      node-exporter-full:
+        gnetId: 1860
+        revision: 46
+        datasource: Prometheus
+      k8s-views-global:
+        gnetId: 15757
+        revision: 47
+        datasource: Prometheus
+      k8s-views-namespaces:
+        gnetId: 15758
+        revision: 48
+        datasource: Prometheus
+      k8s-views-pods:
+        gnetId: 15760
+        revision: 43
+        datasource: Prometheus
