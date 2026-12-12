@@ -5,9 +5,8 @@ type: application
 version: 0.2.0
 dependencies:
   - name: kube-prometheus-stack
-    version: 94.6.0         
+    version: 94.6.0
     repository: https://prometheus-community.github.io/helm-charts
   - name: grafana
     version: 14.8.0          # Grafana 13.4.0 (chart moved from grafana/ to grafana-community/)
     repository: https://grafana-community.github.io/helm-charts
- 
