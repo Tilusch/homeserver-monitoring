@@ -41,7 +41,7 @@ spec:
     - port: metrics          # name of the Service port
 ```
 
-A PodMonitor looks the same with `podMetricsEndpoints` instead of `endpoints`. `prometheus.io/scrape` annotations are not used any more.
+A PodMonitor looks the same with `podMetricsEndpoints` instead of `endpoints`. `prometheus.io/scrape` annotations have no effect.
 
 ## Login
 
@@ -97,7 +97,7 @@ All pods should be `Running` and the certificate `READY=True`. Open https://graf
 To look at Prometheus itself (targets, raw queries):
 
 ```bash
-kubectl -n monitoring port-forward svc/kps-prometheus 9090:9090
+kubectl -n monitoring port-forward svc/monitoring-prometheus 9090:9090
 ```
 
 Then open http://localhost:9090/targets. Each ServiceMonitor or PodMonitor shows up as `serviceMonitor/<namespace>/<name>/<n>` or `podMonitor/...`.
@@ -109,8 +109,8 @@ Then open http://localhost:9090/targets. Each ServiceMonitor or PodMonitor shows
 - **Dex: "Invalid client_secret" or "Unregistered redirect_uri":** `oidc-client-secret` doesn't match `GRAFANA_CLIENT_SECRET`, or Dex wasn't restarted after adding it.
 - **Grafana can't reach `dex.tilheini.ch`:** same as in homeserver-dex: the pod must reach Dex through the public IP, or through a CoreDNS rewrite to Traefik.
 - **Dashboards missing:** they're downloaded from grafana.com by the `download-dashboards` init container. Check `kubectl -n monitoring logs deploy/grafana -c download-dashboards`.
-- **Monitor not in the targets list:** the operator logs say why it was skipped (`kubectl -n monitoring logs deploy/kps-operator`). A ServiceMonitor's `port` is the Service port's *name*, not its number.
-- **Logs:** `kubectl -n monitoring logs deploy/grafana` and `kubectl -n monitoring logs prometheus-kps-prometheus-0 -c prometheus`
+- **Monitor not in the targets list:** the operator logs say why it was skipped (`kubectl -n monitoring logs deploy/monitoring-operator`). A ServiceMonitor's `port` is the Service port's *name*, not its number.
+- **Logs:** `kubectl -n monitoring logs deploy/grafana` and `kubectl -n monitoring logs prometheus-monitoring-prometheus-0 -c prometheus`
 
 ## Local preview
 

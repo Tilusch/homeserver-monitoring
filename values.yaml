@@ -27,9 +27,8 @@ kube-prometheus-stack:
           cpu: 50m
           memory: 256Mi
 
-    # Not exposed: Prometheus has no login. Query it through Grafana (Explore) or a port-forward.
-    ingress:
-      enabled: false
+    # No ingress (the chart's default): Prometheus has no login. Query it through Grafana (Explore)
+    # or a port-forward.
 
   prometheusOperator:
     # The admission webhook only validates PrometheusRules. Turned off, so there is no cert job and
@@ -85,12 +84,11 @@ grafana:
   testFramework:
     enabled: false              # helm test pod, not needed under Argo CD
 
-  # Admin credentials come from `grafana-secrets` (see README). The local admin is only a fallback:
-  # the login form is disabled, so people sign in through Dex.
+  # Admin credentials come from `grafana-secrets`, keys `admin-user` and `admin-password` (the chart's
+  # default key names, see README). The local admin is only a fallback: the login form is disabled,
+  # so people sign in through Dex.
   admin:
     existingSecret: grafana-secrets
-    userKey: admin-user
-    passwordKey: admin-password
 
   # The OAuth client secret shared with Dex, read by Grafana as an env var (never in the ConfigMap).
   envValueFrom:
@@ -167,7 +165,8 @@ grafana:
           uid: prometheus
           type: prometheus
           access: proxy
-          url: http://kps-prometheus.monitoring.svc:9090
+          # Service of the Prometheus above: <kube-prometheus-stack.fullnameOverride>-prometheus
+          url: http://monitoring-prometheus.monitoring.svc:9090
           isDefault: true
           jsonData:
             timeInterval: 1m              # matches the scrape interval
