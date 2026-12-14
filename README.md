@@ -97,11 +97,11 @@ Secrets never go into Git. Grafana reads them from the `grafana-secrets` Secret 
 | `kube-prometheus-stack.prometheus.prometheusSpec.retention` | ? Keeps 15 days of metrics. The chart's default is 10 days. |
 | `kube-prometheus-stack.prometheus.prometheusSpec.retentionSize` | Stays below the 5Gi volume. The oldest data is dropped first. |
 | `kube-prometheus-stack.prometheus.prometheusSpec.storageSpec` | Stores the metrics on a 5Gi volume from k3s local-path, the default StorageClass. |
-| `kube-prometheus-stack.prometheus.prometheusSpec.resources` | ? Requests only. The chart sets none. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
 | `kube-prometheus-stack.prometheusOperator.admissionWebhooks.enabled` | The admission webhook only validates PrometheusRules. Turned off, so there is no cert job and no webhook for Argo CD to fight with. |
 | `kube-prometheus-stack.prometheusOperator.tls.enabled` | Without the webhook the operator needs no TLS cert either. |
-| `kube-prometheus-stack.prometheusOperator.resources` | ? Requests only. The chart sets none. |
-| `kube-prometheus-stack.prometheusOperator.prometheusConfigReloader.resources` | ? Requests only. The chart sets none. |
+| `kube-prometheus-stack.prometheusOperator.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
+| `kube-prometheus-stack.prometheusOperator.prometheusConfigReloader.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
 | `kube-prometheus-stack.alertmanager.enabled` | Left out to keep it light. |
 | `kube-prometheus-stack.grafana.enabled` | Grafana is its own dependency, under `grafana:`. |
 | `kube-prometheus-stack.defaultRules.create` | No alerting or recording rules: there is nothing to send alerts to. |
@@ -109,8 +109,8 @@ Secrets never go into Git. Grafana reads them from the `grafana-secrets` Secret 
 | `kube-prometheus-stack.kubeScheduler.enabled` | Same as `kubeControllerManager`. |
 | `kube-prometheus-stack.kubeProxy.enabled` | Same as `kubeControllerManager`. |
 | `kube-prometheus-stack.kubeEtcd.enabled` | Same as `kubeControllerManager`. |
-| `kube-prometheus-stack.kube-state-metrics.resources` | ? Requests only. The chart sets none. |
-| `kube-prometheus-stack.prometheus-node-exporter.resources` | ? Requests only. The chart sets none. |
+| `kube-prometheus-stack.kube-state-metrics.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
+| `kube-prometheus-stack.prometheus-node-exporter.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
 | `grafana.fullnameOverride` | Names the resources `grafana`. |
 | `grafana.testFramework.enabled` | The helm test pod is not needed under Argo CD. |
 | `grafana.admin.existingSecret` | Admin credentials come from `grafana-secrets`, keys `admin-user` and `admin-password` (the chart's default key names). The local admin is only a fallback: the login form is off, so people sign in through Dex. |
@@ -130,7 +130,7 @@ Secrets never go into Git. Grafana reads them from the `grafana-secrets` Secret 
 | `grafana.ingress` | Serves Grafana at `grafana.tilheini.ch` through Traefik, with a Let's Encrypt certificate from the `letsencrypt-prod` ClusterIssuer. |
 | `grafana.persistence` | Keeps users, preferences and dashboards edited in the UI (SQLite) across restarts. |
 | `grafana.deploymentStrategy.type` | `Recreate`: never two pods on the same SQLite volume. |
-| `grafana.resources` | ? Requests only. The chart sets none. |
+| `grafana.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
 | `grafana.datasources` | The Prometheus above as the default datasource. Its Service is `<kube-prometheus-stack.fullnameOverride>-prometheus`, and `timeInterval` matches the scrape interval. |
 | `grafana.dashboardProviders` | Loads the downloaded dashboards into the **Homeserver** folder. |
 | `grafana.dashboards` | Dashboards downloaded from grafana.com at startup. Bump `revision` to update one. |
