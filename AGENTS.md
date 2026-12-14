@@ -1,18 +1,29 @@
 # Rules for writing my Helm charts
 
+## Checked by a program
+
+`rules/check.py` in homeserver-argocd decides these rules, and CI runs it on every pull request in every homeserver repository. Each finding names the file, the line and what to change, so fix what it reports. The README says how to run it.
+
+- `comment`: No comments in YAML, Helm templates and ignore files. Reasons live in README.md.
+- `flow-mapping`: Mappings are written in block style. Only an empty {} stays inline.
+- `flow-sequence`: An inline list stays on one line.
+- `dependency-pin`: Chart dependencies are pinned to one exact version.
+- `repeats-default`: No value repeats the default of the upstream chart.
+- `unused-key`: No top-level values key that no chart reads.
+- `unexplained-value`: Every value has a row in its README.md table that says why it is set.
+- `table-row`: Every row of a README.md values table names one value that exists and says why.
+- `inline-app-values`: An Argo CD Application carries no Helm values.
+- `secret-manifest`: No Secret manifests in Git.
+- `agents-file`: AGENTS.md is the copy from the repository that holds the checker.
+
+A correction I make twice becomes a check in `rules/check.py`, with a test in `rules/test_check.py` and a line in this list. It does not become a longer rule below.
+
 ## Structure
 
 - Prefer a maintained upstream chart over custom templates. Custom code needs a stated reason.
-- Wrap the upstream chart: declare it as a dependency in Chart.yaml with a pinned version, and put my settings under its key in values.yaml.
-- Keep upstream defaults. Set only the values that differ, and never copy the upstream values.yaml.
+- Wrap the upstream chart: declare it as a dependency in Chart.yaml, and put my settings under its key in values.yaml.
 - Shared logic for several similar charts goes into a library chart. Files that belong to one app stay in that app's chart.
 - Generate ConfigMaps from the chart's files/ folder instead of pasting file content into templates or values.
-
-## YAML style
-
-- Write mappings in block style, one key per line.
-- Never use inline { key: value } mappings.
-- Empty mappings (emptyDir: {}) and short inline lists (verbs: [get, list]) are fine.
 
 ## Secrets
 
@@ -29,11 +40,12 @@
 ## Documentation
 
 - The README covers first install and configuration: what is needed, the steps in order, and which Secrets to create.
+- The README says why each value is set, in the row of that value, so that I can defend every line.
+- Never invent a reason. When nothing says why a value is set, start its row with `?` and say what the value does. The check passes and reports the row, and I fill in the reason.
 - One-time migration steps and development history do not go in the README. Report them back to me separately.
 
 ## Delivery
 
 - Deliver changes as a pull request on a fresh branch off main.
 - Never push to main, never merge, never deploy. I review and merge myself.
-- Before opening the pull request, run helm dependency build, helm lint and helm template, and say what was run.
-- Explain why each non-default value is set, so that I can defend every line.
+- Before opening the pull request, run helm dependency build, helm lint, helm template and the rule check, and say what was run.
