@@ -97,11 +97,11 @@ Secrets never go into Git. Grafana reads them from the `grafana-secrets` Secret 
 | `kube-prometheus-stack.prometheus.prometheusSpec.retention` | ? Keeps 15 days of metrics. The chart's default is 10 days. |
 | `kube-prometheus-stack.prometheus.prometheusSpec.retentionSize` | Stays below the 5Gi volume. The oldest data is dropped first. |
 | `kube-prometheus-stack.prometheus.prometheusSpec.storageSpec` | Stores the metrics on a 5Gi volume from k3s local-path, the default StorageClass. |
-| `kube-prometheus-stack.prometheus.prometheusSpec.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
 | `kube-prometheus-stack.prometheusOperator.admissionWebhooks.enabled` | The admission webhook only validates PrometheusRules. Turned off, so there is no cert job and no webhook for Argo CD to fight with. |
 | `kube-prometheus-stack.prometheusOperator.tls.enabled` | Without the webhook the operator needs no TLS cert either. |
-| `kube-prometheus-stack.prometheusOperator.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
-| `kube-prometheus-stack.prometheusOperator.prometheusConfigReloader.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
+| `kube-prometheus-stack.prometheusOperator.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
+| `kube-prometheus-stack.prometheusOperator.prometheusConfigReloader.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
 | `kube-prometheus-stack.alertmanager.enabled` | Left out to keep it light. |
 | `kube-prometheus-stack.grafana.enabled` | Grafana is its own dependency, under `grafana:`. |
 | `kube-prometheus-stack.defaultRules.create` | No alerting or recording rules: there is nothing to send alerts to. |
@@ -109,8 +109,8 @@ Secrets never go into Git. Grafana reads them from the `grafana-secrets` Secret 
 | `kube-prometheus-stack.kubeScheduler.enabled` | Same as `kubeControllerManager`. |
 | `kube-prometheus-stack.kubeProxy.enabled` | Same as `kubeControllerManager`. |
 | `kube-prometheus-stack.kubeEtcd.enabled` | Same as `kubeControllerManager`. |
-| `kube-prometheus-stack.kube-state-metrics.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
-| `kube-prometheus-stack.prometheus-node-exporter.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
+| `kube-prometheus-stack.kube-state-metrics.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
+| `kube-prometheus-stack.prometheus-node-exporter.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
 | `grafana.fullnameOverride` | Names the resources `grafana`. |
 | `grafana.testFramework.enabled` | The helm test pod is not needed under Argo CD. |
 | `grafana.admin.existingSecret` | Admin credentials come from `grafana-secrets`, keys `admin-user` and `admin-password` (the chart's default key names). The local admin is only a fallback: the login form is off, so people sign in through Dex. |
@@ -130,7 +130,7 @@ Secrets never go into Git. Grafana reads them from the `grafana-secrets` Secret 
 | `grafana.ingress` | Serves Grafana at `grafana.tilheini.ch` through Traefik, with a Let's Encrypt certificate from the `letsencrypt-prod` ClusterIssuer. |
 | `grafana.persistence` | Keeps users, preferences and dashboards edited in the UI (SQLite) across restarts. |
 | `grafana.deploymentStrategy.type` | `Recreate`: never two pods on the same SQLite volume. |
-| `grafana.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
+| `grafana.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
 | `grafana.datasources` | The Prometheus above as the default datasource. Its Service is `<kube-prometheus-stack.fullnameOverride>-prometheus`, and `timeInterval` matches the scrape interval. |
 | `grafana.dashboardProviders` | Loads the downloaded dashboards into the **Homeserver** folder. |
 | `grafana.dashboards` | Dashboards downloaded from grafana.com at startup. Bump `revision` to update one. |
@@ -181,21 +181,11 @@ Commit `Chart.lock`. `charts/*.tgz` is git-ignored.
 
 ## Rules
 
-`AGENTS.md` holds the rules that need judgment. It is the same file in every homeserver repo. The rules a program can decide are checked by `rules/check.py` in [homeserver-argocd](https://github.com/Tilusch/homeserver-argocd): the YAML style, no comments, and a row in the table above for every value. To run it, clone homeserver-argocd next to this repo:
+Read [AGENTS.md](AGENTS.md) before editing. Include one `Rendered diff:` line in the pull request description. Use `none`, `versions` or the exact list of changed objects, for example `Rendered diff: Deployment grafana`. Bot and `renovate/` pull requests default to `versions` and can only declare `none` or `versions`.
 
-```bash
-pip install -r ../homeserver-argocd/rules/requirements.txt
-```
-```bash
-helm dependency build
-```
-```bash
-python3 ../homeserver-argocd/rules/check.py
-```
+CI reports changed field paths. A missing comparison or a mismatch fails the check. See the [shared rules](https://github.com/Tilusch/homeserver-argocd#rules) for version checks, schema validation and secret scanning.
 
-CI runs the same check on every pull request, at the commit of homeserver-argocd that `.github/workflows/helm-template.yaml` pins. Before that it adds every chart repository from `Chart.yaml`, because `helm dependency build` only downloads from repositories that Helm knows. On a pull request it also renders the chart twice, from the pull request and from its base, and writes what differs into a comment on the pull request, for which the workflow has `pull-requests: write`. The description can say in one line what that difference should be (`Rendered diff: none`, `Rendered diff: versions`, or the objects that differ, such as `Rendered diff: Deployment web`), and the run then fails when it is another one. Without the line nothing is checked, except in a pull request from a bot or a `renovate/` branch, which is held to `versions`. It also scans the Git history for secrets and validates the rendered manifests against the schemas of Kubernetes and of the CRDs. The README of homeserver-argocd describes all of it.
-
-The checker changes for this repo only when the commit in the `uses:` line of that workflow changes. Renovate leaves it alone. To move it, put a newer commit of homeserver-argocd's `main` there and copy `AGENTS.md` from homeserver-argocd, in one pull request. The check fails when the two don't belong together.
+Follow the [local verification steps](https://github.com/Tilusch/homeserver-argocd#local-verification) from this repository's root. They use the checker pinned in `.github/workflows/helm-template.yaml`. When updating the workflow pin, copy `AGENTS.md` from the same commit.
 
 ## Upgrading
 
