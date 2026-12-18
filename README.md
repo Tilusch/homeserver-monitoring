@@ -185,7 +185,7 @@ Read [AGENTS.md](AGENTS.md) before editing. Include one `Rendered diff:` line in
 
 CI reports changed field paths. A missing comparison or a mismatch fails the check. See the [shared rules](https://github.com/Tilusch/homeserver-argocd#rules) for version checks, schema validation and secret scanning.
 
-Follow the [local verification steps](https://github.com/Tilusch/homeserver-argocd#local-verification) from this repository's root. They use the checker pinned in `.github/workflows/helm-template.yaml`. When updating the workflow pin, copy `AGENTS.md` from the same commit.
+Follow the [local verification steps](https://github.com/Tilusch/homeserver-argocd#local-verification) from this repository's root. Renovate tracks the checker and report workflow in `.github/workflows/helm-template.yaml`. Review the proposed commit on the Renovate dashboard after it lands on Argo CD's main branch. Keep both pins and `AGENTS.md` on that same commit. Only the report job can write a PR comment.
 
 ## Upgrading
 

@@ -27,6 +27,12 @@
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true
+    },
+    {
+      "description": "Approve checker updates from main after reviewing the matching AGENTS.md",
+      "matchDepNames": ["Tilusch/homeserver-argocd"],
+      "dependencyDashboardApproval": true,
+      "automerge": false
     }
   ]
 }
