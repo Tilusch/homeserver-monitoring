@@ -15,24 +15,15 @@ jobs:
     outputs:
       report: ${{ steps.checks.outputs.report }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: azure/setup-helm@v4
-      - name: Add chart repositories
-        run: |
-          i=0
-          for url in $(yq -r '.dependencies[].repository' ./Chart.yaml | sort -u); do
-            i=$((i+1)); helm repo add "dep$i" "$url"
-          done
-      - name: Build chart dependencies
-        run: helm dependency build .
-      - name: Lint chart
-        run: helm lint --with-subcharts .
-      - name: Render chart
-        run: helm template monitoring . -n monitoring > /dev/null
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Check the rules
         id: checks
-        uses: Tilusch/homeserver-argocd/rules@ac4f52a3b16c733604ba3a8fb4acfbe1ade3f09e # main
+        uses: Tilusch/homeserver-argocd/rules@e92e9aef8cf3d72bc0b3a0f68be78afe50c2633b # main
         with:
+          prepare: mise -C "$RULES" run lint .
           render: |
             helm dependency build . > /dev/null
             helm template monitoring . -n monitoring --include-crds
@@ -41,6 +32,6 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.template.outputs.report != '' }}
     permissions:
       pull-requests: write
-    uses: Tilusch/homeserver-argocd/.github/workflows/report.yaml@ac4f52a3b16c733604ba3a8fb4acfbe1ade3f09e # main
+    uses: Tilusch/homeserver-argocd/.github/workflows/report.yaml@e92e9aef8cf3d72bc0b3a0f68be78afe50c2633b # main
     with:
       report: ${{ needs.template.outputs.report }}

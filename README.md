@@ -181,11 +181,13 @@ Commit `Chart.lock`. `charts/*.tgz` is git-ignored.
 
 ## Rules
 
-Read [AGENTS.md](AGENTS.md) before editing. Include one `Rendered diff:` line in the pull request description. Use `none`, `versions` or the exact list of changed objects, for example `Rendered diff: Deployment grafana`. Bot and `renovate/` pull requests default to `versions` and can only declare `none` or `versions`.
+Read [AGENTS.md](AGENTS.md) before editing. Include one `Rendered diff:` line in the pull request description. Use `none`, `versions` or the exact objects and changed JSON pointers, for example `Rendered diff: Deployment grafana /spec/replicas`. List each object once. Use a bare name only for creation or removal. Bots and `renovate/` branches default to `versions` and can only declare `none` or `versions`.
 
 CI reports changed field paths. A missing comparison or a mismatch fails the check. See the [shared rules](https://github.com/Tilusch/homeserver-argocd#rules) for version checks, schema validation and secret scanning.
 
-Follow the [local verification steps](https://github.com/Tilusch/homeserver-argocd#local-verification) from this repository's root. Renovate tracks the checker and report workflow in `.github/workflows/helm-template.yaml`. Review the proposed commit on the Renovate dashboard after it lands on Argo CD's main branch. Keep both pins and `AGENTS.md` on that same commit. Only the report job can write a PR comment.
+Follow the [local verification steps](https://github.com/Tilusch/homeserver-argocd#local-verification) to review the pinned checker and set `checker` to its checkout. From this repository's root run `mise -C "$checker/rules" run --locked verify`. Set `EXPECTED_DIFF` to the intended change if it differs from `none`.
+
+Renovate tracks both pins in `.github/workflows/helm-template.yaml`. Review the proposed commit after it lands on Argo CD's main branch. Keep both pins and `AGENTS.md` on that same commit. In this workflow only the report job has permission to write a PR comment. After sync, confirm the running revision and [check the affected service](https://github.com/Tilusch/homeserver-argocd#check).
 
 ## Upgrading
 
