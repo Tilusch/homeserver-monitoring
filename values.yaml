@@ -3,8 +3,6 @@ kube-prometheus-stack:
 
   prometheus:
     prometheusSpec:
-      # Pick up every ServiceMonitor and PodMonitor, not only ones labelled release=monitoring.
-      # The namespace selectors stay {} (the chart default), which means all namespaces.
       serviceMonitorSelectorNilUsesHelmValues: false
       podMonitorSelectorNilUsesHelmValues: false
 
@@ -12,7 +10,7 @@ kube-prometheus-stack:
       evaluationInterval: 1m
 
       retention: 15d
-      retentionSize: 4GB        # stays below the 5Gi volume; oldest data is dropped first
+      retentionSize: 4GB
 
       storageSpec:
         volumeClaimTemplate:
@@ -20,19 +18,14 @@ kube-prometheus-stack:
             accessModes: ["ReadWriteOnce"]
             resources:
               requests:
-                storage: 5Gi    # k3s local-path (default StorageClass)
+                storage: 5Gi
 
       resources:
         requests:
           cpu: 50m
           memory: 256Mi
 
-    # No ingress (the chart's default): Prometheus has no login. Query it through Grafana (Explore)
-    # or a port-forward.
-
   prometheusOperator:
-    # The admission webhook only validates PrometheusRules. Turned off, so there is no cert job and
-    # no webhook for Argo CD to fight with. Without it the operator needs no TLS cert either.
     admissionWebhooks:
       enabled: false
     tls:
@@ -47,15 +40,13 @@ kube-prometheus-stack:
           cpu: 5m
           memory: 16Mi
 
-  # --- Left out to keep it light ---
   alertmanager:
     enabled: false
   grafana:
-    enabled: false              # Grafana is its own dependency below
+    enabled: false
   defaultRules:
-    create: false               # no alerting/recording rules (nothing to send alerts to)
+    create: false
 
-  # k3s runs these inside the k3s binary and doesn't expose their metrics by default
   kubeControllerManager:
     enabled: false
   kubeScheduler:
@@ -77,20 +68,15 @@ kube-prometheus-stack:
         cpu: 10m
         memory: 16Mi
 
-# Everything under `grafana:` is passed to the upstream grafana-community/grafana chart.
 grafana:
   fullnameOverride: grafana
 
   testFramework:
-    enabled: false              # helm test pod, not needed under Argo CD
+    enabled: false
 
-  # Admin credentials come from `grafana-secrets`, keys `admin-user` and `admin-password` (the chart's
-  # default key names, see README). The local admin is only a fallback: the login form is disabled,
-  # so people sign in through Dex.
   admin:
     existingSecret: grafana-secrets
 
-  # The OAuth client secret shared with Dex, read by Grafana as an env var (never in the ConfigMap).
   envValueFrom:
     GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
       secretKeyRef:
@@ -106,7 +92,7 @@ grafana:
     users:
       allow_sign_up: false
     auth:
-      disable_login_form: true            # Dex only
+      disable_login_form: true
     auth.basic:
       enabled: false
     auth.anonymous:
@@ -121,14 +107,11 @@ grafana:
       token_url: https://dex.tilheini.ch/token
       api_url: https://dex.tilheini.ch/userinfo
       use_pkce: true
-      auto_login: true                    # skip Grafana's login page, go straight to Dex
-      allow_sign_up: true                 # create the Grafana user on first Dex login
+      auto_login: true
+      allow_sign_up: true
       email_attribute_path: email
       login_attribute_path: email
       name_attribute_path: name
-      # Dex sends no groups, so access is granted by email. With
-      # role_attribute_strict, everyone the expression doesn't match is refused.
-      # Add more emails, or a `|| contains([...], email) && 'Viewer'` branch.
       role_attribute_path: "contains(['trash4til@gmail.com'], email) && 'GrafanaAdmin' || ''"
       role_attribute_strict: true
       allow_assign_grafana_admin: true
@@ -145,12 +128,11 @@ grafana:
         hosts:
           - grafana.tilheini.ch
 
-  # Keeps users, preferences and dashboards edited in the UI (SQLite) across restarts.
   persistence:
     enabled: true
     size: 1Gi
   deploymentStrategy:
-    type: Recreate              # never two pods on the same SQLite volume
+    type: Recreate
 
   resources:
     requests:
@@ -165,13 +147,11 @@ grafana:
           uid: prometheus
           type: prometheus
           access: proxy
-          # Service of the Prometheus above: <kube-prometheus-stack.fullnameOverride>-prometheus
           url: http://monitoring-prometheus.monitoring.svc:9090
           isDefault: true
           jsonData:
-            timeInterval: 1m              # matches the scrape interval
+            timeInterval: 1m
 
-  # Dashboards downloaded from grafana.com at startup. Bump `revision` to update one.
   dashboardProviders:
     dashboardproviders.yaml:
       apiVersion: 1

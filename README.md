@@ -6,7 +6,7 @@ Lightweight monitoring for the k3s homeserver: kube-prometheus-stack (Prometheus
 Chart.yaml       # depends on prometheus-community/kube-prometheus-stack and grafana-community/grafana (pins versions)
 values.yaml      # upstream values under `kube-prometheus-stack:` and `grafana:`
 renovate.json    # Renovate: chart + GitHub Actions updates
-.github/workflows/helm-template.yaml   # CI: renders the chart on every PR
+.github/workflows/helm-template.yaml   # CI: lints and renders the chart and checks the rules on every PR
 ```
 
 ## What runs
@@ -83,6 +83,62 @@ Secrets never go into Git. Grafana reads them from the `grafana-secrets` Secret 
      --from-literal=oidc-client-secret="$(kubectl -n dex get secret dex-secrets -o jsonpath='{.data.GRAFANA_CLIENT_SECRET}' | base64 -d)"
    ```
 
+## Values
+
+`values.yaml` only sets what differs from the defaults of the two charts. Each value has a row here that says why it is set:
+
+| `values.yaml` | Why it is set |
+|---|---|
+| `kube-prometheus-stack.fullnameOverride` | Names the resources `monitoring-...`, for example `monitoring-prometheus` and `monitoring-operator`. The Grafana datasource below points at that name. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues` | Picks up every ServiceMonitor, not only the ones labelled `release=monitoring`. The namespace selectors stay `{}` (the chart default), which means all namespaces. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.podMonitorSelectorNilUsesHelmValues` | The same for PodMonitors. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.scrapeInterval` | ? One scrape a minute. The operator's default is 30s. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.evaluationInterval` | ? Rules are evaluated once a minute too. The operator's default is 30s. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.retention` | ? Keeps 15 days of metrics. The chart's default is 10 days. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.retentionSize` | Stays below the 5Gi volume. The oldest data is dropped first. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.storageSpec` | Stores the metrics on a 5Gi volume from k3s local-path, the default StorageClass. |
+| `kube-prometheus-stack.prometheus.prometheusSpec.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
+| `kube-prometheus-stack.prometheusOperator.admissionWebhooks.enabled` | The admission webhook only validates PrometheusRules. Turned off, so there is no cert job and no webhook for Argo CD to fight with. |
+| `kube-prometheus-stack.prometheusOperator.tls.enabled` | Without the webhook the operator needs no TLS cert either. |
+| `kube-prometheus-stack.prometheusOperator.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
+| `kube-prometheus-stack.prometheusOperator.prometheusConfigReloader.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
+| `kube-prometheus-stack.alertmanager.enabled` | Left out to keep it light. |
+| `kube-prometheus-stack.grafana.enabled` | Grafana is its own dependency, under `grafana:`. |
+| `kube-prometheus-stack.defaultRules.create` | No alerting or recording rules: there is nothing to send alerts to. |
+| `kube-prometheus-stack.kubeControllerManager.enabled` | k3s runs this inside the k3s binary and doesn't expose its metrics by default. |
+| `kube-prometheus-stack.kubeScheduler.enabled` | Same as `kubeControllerManager`. |
+| `kube-prometheus-stack.kubeProxy.enabled` | Same as `kubeControllerManager`. |
+| `kube-prometheus-stack.kubeEtcd.enabled` | Same as `kubeControllerManager`. |
+| `kube-prometheus-stack.kube-state-metrics.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
+| `kube-prometheus-stack.prometheus-node-exporter.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
+| `grafana.fullnameOverride` | Names the resources `grafana`. |
+| `grafana.testFramework.enabled` | The helm test pod is not needed under Argo CD. |
+| `grafana.admin.existingSecret` | Admin credentials come from `grafana-secrets`, keys `admin-user` and `admin-password` (the chart's default key names). The local admin is only a fallback: the login form is off, so people sign in through Dex. |
+| `grafana.envValueFrom` | The OAuth client secret shared with Dex. Grafana reads it as an env var from `grafana-secrets`, key `oidc-client-secret`, so it is never in the ConfigMap. |
+| `grafana."grafana.ini".server.root_url` | Grafana's public address. The redirect back from Dex is built from it. |
+| `grafana."grafana.ini".analytics` | ? No update checks and no usage reports. |
+| `grafana."grafana.ini".users.allow_sign_up` | Nobody registers a local account. |
+| `grafana."grafana.ini".auth.disable_login_form` | Dex only, so no login form. |
+| `grafana."grafana.ini"."auth.basic".enabled` | No basic auth. Login goes through Dex only. |
+| `grafana."grafana.ini"."auth.anonymous".enabled` | No access without a login. |
+| `grafana."grafana.ini"."auth.generic_oauth"` | Signs people in through Dex as the client `grafana`, shown as a GitHub button. The URLs are Dex's endpoints, and the email address is the login name. |
+| `grafana."grafana.ini"."auth.generic_oauth".auto_login` | Skips Grafana's login page and goes straight to Dex. |
+| `grafana."grafana.ini"."auth.generic_oauth".allow_sign_up` | Creates the Grafana user on the first Dex login. |
+| `grafana."grafana.ini"."auth.generic_oauth".role_attribute_path` | Dex sends no groups, so access is granted by email, see [Login](#login). |
+| `grafana."grafana.ini"."auth.generic_oauth".role_attribute_strict` | Everyone the expression doesn't match is refused. |
+| `grafana."grafana.ini"."auth.generic_oauth".allow_assign_grafana_admin` | Lets the expression grant `GrafanaAdmin`. |
+| `grafana.ingress` | Serves Grafana at `grafana.tilheini.ch` through Traefik, with a Let's Encrypt certificate from the `letsencrypt-prod` ClusterIssuer. |
+| `grafana.persistence` | Keeps users, preferences and dashboards edited in the UI (SQLite) across restarts. |
+| `grafana.deploymentStrategy.type` | `Recreate`: never two pods on the same SQLite volume. |
+| `grafana.resources` | Reserves CPU and memory for this component when Kubernetes schedules the pod. |
+| `grafana.datasources` | The Prometheus above as the default datasource. Its Service is `<kube-prometheus-stack.fullnameOverride>-prometheus`, and `timeInterval` matches the scrape interval. |
+| `grafana.dashboardProviders` | Loads the downloaded dashboards into the **Homeserver** folder. |
+| `grafana.dashboards` | Dashboards downloaded from grafana.com at startup. Bump `revision` to update one. |
+
+A row that starts with `?` says what the value does, because nothing records why it is set. The check lets such a row pass and lists it as a warning until somebody fills in the reason.
+
+Prometheus gets no ingress, which is the chart's default: it has no login. Query it through Grafana (Explore) or a port-forward.
+
 ## Check
 
 ```bash
@@ -123,6 +179,22 @@ helm template monitoring . -n monitoring
 
 Commit `Chart.lock`. `charts/*.tgz` is git-ignored.
 
+## Rules
+
+Read [AGENTS.md](AGENTS.md) before editing. Include one `Rendered diff:` line in the pull request description. Use `none`, `versions` or the exact objects and changed JSON pointers, for example `Rendered diff: Deployment grafana /spec/replicas`. List each object once. Use a bare name only for creation or removal. Bots and `renovate/` branches default to `versions` and can only declare `none` or `versions`.
+
+CI reports changed field paths. A missing comparison or a mismatch fails the check. See the [shared rules](https://github.com/Tilusch/homeserver-argocd#rules) for version checks, schema validation and secret scanning.
+
+Follow the [local verification steps](https://github.com/Tilusch/homeserver-argocd#local-verification) to review the pinned checker and set `checker` to its checkout. From this repository's root run `mise -C "$checker/rules" run --locked verify`. Set `EXPECTED_DIFF` to the intended change if it differs from `none`.
+
+Renovate tracks both pins in `.github/workflows/helm-template.yaml`. Review the proposed commit after it lands on Argo CD's main branch. Keep both pins and `AGENTS.md` on that same commit. In this workflow only the report job has permission to write a PR comment. After sync, confirm the running revision and [check the affected service](https://github.com/Tilusch/homeserver-argocd#check).
+
 ## Upgrading
 
 Renovate opens a pull request when a new chart is out. To upgrade by hand, bump `version` under `dependencies` in `Chart.yaml`, run `helm dependency update`, then commit and push. To update a dashboard, bump its `revision` in `values.yaml`.
+
+Each chart version ships one version of its app, the `appVersion`. For Grafana:
+
+```bash
+helm show chart grafana --repo https://grafana-community.github.io/helm-charts --version <chart version>
+```

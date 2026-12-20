@@ -1,2 +1,1 @@
-# downloaded by `helm dependency build`; Chart.lock is committed instead
 charts/*.tgz

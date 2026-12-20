@@ -8,5 +8,5 @@ dependencies:
     version: 94.6.0
     repository: https://prometheus-community.github.io/helm-charts
   - name: grafana
-    version: 14.8.0          # Grafana 13.4.0 (chart moved from grafana/ to grafana-community/)
+    version: 14.8.0
     repository: https://grafana-community.github.io/helm-charts
