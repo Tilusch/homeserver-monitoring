@@ -179,6 +179,10 @@ helm template monitoring . -n monitoring
 
 Commit `Chart.lock`. `charts/*.tgz` is git-ignored.
 
+## Renovate lookup
+
+The [shared lookup](https://github.com/Tilusch/homeserver-argocd#renovate-lookup) checks this repository's dependencies on relevant PRs and daily at 01:17 UTC. It uses read-only access and opens no PRs. To retry, use **Actions → Renovate lookup → Run workflow**. Review the workflow pin in `.github/workflows/renovate-lookup.yaml` when approving shared CI updates.
+
 ## Rules
 
 Read [AGENTS.md](AGENTS.md) before editing. Agent PRs must state the expected rendered diff. Human PRs may omit the `Rendered diff:` line. To assert an expectation use `none`, `versions` or the changed objects, for example `Rendered diff: Deployment grafana`. Append JSON pointers only to check the exact fields on an object.
