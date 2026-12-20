@@ -29,7 +29,7 @@
       "automerge": true
     },
     {
-      "description": "Approve checker updates from main after reviewing the matching AGENTS.md",
+      "description": "Review the shared action and report workflow together before approving updates from main",
       "matchDepNames": ["Tilusch/homeserver-argocd"],
       "dependencyDashboardApproval": true,
       "automerge": false
