@@ -30,8 +30,8 @@
       "automerge": true
     },
     {
-      "description": "Review the shared action and report workflow together before approving updates from main",
-      "matchDepNames": ["Tilusch/homeserver-argocd"],
+      "description": "Review the homeserver-ci checker and both reusable workflows together",
+      "matchDepNames": ["Tilusch/homeserver-ci"],
       "dependencyDashboardApproval": true,
       "automerge": false
     }

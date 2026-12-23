@@ -181,21 +181,21 @@ Commit `Chart.lock`. `charts/*.tgz` is git-ignored.
 
 ## Renovate lookup
 
-The [shared lookup](https://github.com/Tilusch/homeserver-argocd#renovate-lookup) checks this repository's dependencies on relevant PRs and daily at 01:17 UTC. It uses read-only access and opens no PRs. To retry, use **Actions → Renovate lookup → Run workflow**. Review the workflow pin in `.github/workflows/renovate-lookup.yaml` when approving shared CI updates.
+The [shared lookup](https://github.com/Tilusch/homeserver-ci#renovate-lookup) checks this repository's dependencies on relevant PRs and daily at 01:17 UTC. It uses read-only access and opens no PRs. To retry, use **Actions → Renovate lookup → Run workflow**. Review the workflow pin in `.github/workflows/renovate-lookup.yaml` when approving shared CI updates.
 
 ## Rules
 
 Read [AGENTS.md](AGENTS.md) before editing. Agent PRs must state the expected rendered diff. Human PRs may omit the `Rendered diff:` line. To assert an expectation use `none`, `versions` or the changed objects, for example `Rendered diff: Deployment grafana`. Append JSON pointers only to check the exact fields on an object.
 
-CI shows old and new values in the PR comment and job summary. Secret contents are hidden. A failed comparison or an incorrect expectation fails the check. Bots and `renovate/` branches default to `versions` and may only declare `none` or `versions`. See the [shared rules](https://github.com/Tilusch/homeserver-argocd#rules) for the allowed changes, schema checks and secret scan.
+CI shows old and new values in the PR comment and job summary. Secret contents are hidden. A failed comparison or an incorrect expectation fails the check. Bots and `renovate/` branches default to `versions` and may only declare `none` or `versions`. See the [shared rules](https://github.com/Tilusch/homeserver-ci#rules) for the allowed changes, schema checks and secret scan.
 
 When Renovate changes more than versions, review the rendered diff for the current commit before merging manually. Keep `template` required and `renovate-automerge` optional. The latter fails on broader changes or missing eligibility. With `platformAutomerge: false`, Renovate waits for all checks to pass. Agent expectations and technical checks remain mandatory.
 
 The default Grafana datasource must resolve to the HTTP port of a rendered Service whose selector points to a rendered Prometheus instance. The check also verifies the Grafana URL, Dex client ID, OAuth endpoints and Ingress issuer.
 
-Follow the [local verification steps](https://github.com/Tilusch/homeserver-argocd#local-verification) to review the pinned checker and set `checker` to its checkout. From this repository's root run `mise -C "$checker/rules" run --locked verify`. To check an expectation locally, prefix the command with `EXPECTED_DIFF=none`, `EXPECTED_DIFF=versions` or the expected object list.
+Follow the [local verification steps](https://github.com/Tilusch/homeserver-ci#local-verification) to review the pinned checker and set `checker` to its checkout. From this repository's root run `mise -C "$checker/rules" run --locked verify`. To check an expectation locally, prefix the command with `EXPECTED_DIFF=none`, `EXPECTED_DIFF=versions` or the expected object list.
 
-Renovate tracks both pins in `.github/workflows/helm-template.yaml`. Review the proposed commit after it lands on Argo CD's main branch. Use the same commit for both pins. Keep repository-specific instructions in `AGENTS.md`. In this workflow only the report job has permission to write a PR comment. After sync, confirm the running revision and [check the affected service](https://github.com/Tilusch/homeserver-argocd#check).
+Renovate tracks the checker and report workflow in `.github/workflows/helm-template.yaml` and the lookup workflow in `.github/workflows/renovate-lookup.yaml`. Review the commit on the [homeserver-ci main branch](https://github.com/Tilusch/homeserver-ci/tree/main) before approving the update in the Dependency Dashboard. Use the same commit for all three pins. Keep repository-specific instructions in `AGENTS.md`. In this workflow only the report job has permission to write a PR comment. After sync, confirm the running revision and [check the affected service](https://github.com/Tilusch/homeserver-argocd#check).
 
 ## Upgrading
 
