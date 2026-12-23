@@ -189,6 +189,8 @@ Read [AGENTS.md](AGENTS.md) before editing. Agent PRs must state the expected re
 
 CI shows old and new values in the PR comment and job summary. Secret contents are hidden. A failed comparison or an incorrect expectation fails the check. Bots and `renovate/` branches default to `versions` and may only declare `none` or `versions`. See the [shared rules](https://github.com/Tilusch/homeserver-argocd#rules) for the allowed changes, schema checks and secret scan.
 
+When Renovate changes more than versions, review the rendered diff for the current commit before merging manually. Keep `template` required and `renovate-automerge` optional. The latter fails on broader changes or missing eligibility. With `platformAutomerge: false`, Renovate waits for all checks to pass. Agent expectations and technical checks remain mandatory.
+
 The default Grafana datasource must resolve to the HTTP port of a rendered Service whose selector points to a rendered Prometheus instance. The check also verifies the Grafana URL, Dex client ID, OAuth endpoints and Ingress issuer.
 
 Follow the [local verification steps](https://github.com/Tilusch/homeserver-argocd#local-verification) to review the pinned checker and set `checker` to its checkout. From this repository's root run `mise -C "$checker/rules" run --locked verify`. To check an expectation locally, prefix the command with `EXPECTED_DIFF=none`, `EXPECTED_DIFF=versions` or the expected object list.
