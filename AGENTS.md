@@ -17,7 +17,7 @@
 
 ## Verification and delivery
 
-- Use a fresh `codex/`, `claude/` or `agent/` branch from `main`. Follow the README to fetch and review the pinned checker and set `checker` to its checkout.
+- Create a fresh branch from `main` using GitVersion naming conventions (e.g. `feature/<name>` or `hotfix/<name>`). Follow the README to fetch and review the pinned checker and set `checker` to its checkout.
 - Review the workflow commands, tests and mise configuration before trusting them. Run these commands from the repo root.
 
 ```bash
