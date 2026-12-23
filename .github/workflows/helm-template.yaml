@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - name: Check the rules
         id: checks
-        uses: Tilusch/homeserver-argocd/rules@15ef92aca47b00412abd92db7053bf235493f5b3 # main
+        uses: Tilusch/homeserver-argocd/rules@632a07cf90b15d190a576cc64b595e9f99652977 # main
         with:
           prepare: mise -C "$RULES" run lint .
           render: |
@@ -32,6 +32,6 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.template.outputs.report != '' }}
     permissions:
       pull-requests: write
-    uses: Tilusch/homeserver-argocd/.github/workflows/report.yaml@15ef92aca47b00412abd92db7053bf235493f5b3 # main
+    uses: Tilusch/homeserver-argocd/.github/workflows/report.yaml@632a07cf90b15d190a576cc64b595e9f99652977 # main
     with:
       report: ${{ needs.template.outputs.report }}
