@@ -15,4 +15,4 @@ permissions:
 
 jobs:
   lookup:
-    uses: Tilusch/homeserver-argocd/.github/workflows/renovate-lookup.yaml@2d13f8b12d4348a8de5bddd91103aa2604d1b900 # main
+    uses: Tilusch/homeserver-argocd/.github/workflows/renovate-lookup.yaml@632a07cf90b15d190a576cc64b595e9f99652977 # main
