@@ -187,15 +187,9 @@ The [shared lookup](https://github.com/Tilusch/homeserver-ci#renovate-lookup) ch
 
 Read [AGENTS.md](AGENTS.md) before editing. Human PRs and `feature/*` PRs opened through a user account may omit the `Rendered diff` line. Other agent PRs must include it. To assert an expectation use `none`, `versions` or the changed objects, for example `Rendered diff: Deployment grafana`. Append JSON pointers only to check the exact fields on an object.
 
-CI shows old and new values in the PR comment and job summary. Secret contents are hidden. A failed comparison or an incorrect expectation fails the check. Bots and `renovate/` branches default to `versions` and may only declare `none` or `versions`. See the [shared rules](https://github.com/Tilusch/homeserver-ci#rules) for the allowed changes, schema checks and secret scan.
-
-When Renovate changes more than versions, review the rendered diff for the current commit before merging manually. Keep `template` required and `renovate-automerge` optional. The latter fails on broader changes or missing eligibility. With `platformAutomerge: false`, Renovate waits for all checks to pass. CI always runs the technical checks and validates any supplied declaration.
-
 The default Grafana datasource must resolve to the HTTP port of a rendered Service whose selector points to a rendered Prometheus instance. The check also verifies the Grafana URL, Dex client ID, OAuth endpoints and Ingress issuer.
 
-Follow the [local verification steps](https://github.com/Tilusch/homeserver-ci#local-verification) to review the pinned checker and set `checker` to its checkout. From this repository's root run `mise -C "$checker/rules" run --locked verify`. To check an expectation locally, prefix the command with `EXPECTED_DIFF=none`, `EXPECTED_DIFF=versions` or the expected object list.
-
-Renovate tracks the checker and report workflow in `.github/workflows/helm-template.yaml` and the lookup workflow in `.github/workflows/renovate-lookup.yaml`. Review the commit on the [homeserver-ci main branch](https://github.com/Tilusch/homeserver-ci/tree/main) before approving the update in the Dependency Dashboard. Use the same commit for all three pins. Keep repository-specific instructions in `AGENTS.md`. In this workflow only the report job has permission to write a PR comment. After sync, confirm the running revision and [check the affected service](https://github.com/Tilusch/homeserver-argocd#check).
+The [shared README](https://github.com/Tilusch/homeserver-ci#readme) describes the checks, the report, manual review of Renovate PRs, [local verification](https://github.com/Tilusch/homeserver-ci#local-verification) and [updating the pinned checker](https://github.com/Tilusch/homeserver-ci#maintaining-the-shared-checks). After sync, confirm the running revision and [check the affected service](https://github.com/Tilusch/homeserver-argocd#check).
 
 ## Upgrading
 
