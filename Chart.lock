@@ -1,9 +1,9 @@
 dependencies:
 - name: kube-prometheus-stack
   repository: https://prometheus-community.github.io/helm-charts
-  version: 96.9.4
+  version: 96.14.2
 - name: grafana
   repository: https://grafana-community.github.io/helm-charts
-  version: 15.5.3
-digest: sha256:8c390f3d5d6820e28e0bfcf896eee1d3d75f89aeb24413cbf7325923ef28adba
-generated: "2026-12-23T13:00:41.323522983Z"
+  version: 15.9.0
+digest: sha256:333efcea1810ebe6da1091e669a255066145f1a8dcc482391bd176ec9af36826
+generated: "2026-12-31T15:54:41.785590867Z"
