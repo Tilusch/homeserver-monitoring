@@ -1,5 +1,7 @@
 # Working on homeserver-monitoring
 
+This repository is retained for rollback. Use [Tilusch/homeserver/monitoring](https://github.com/Tilusch/homeserver/tree/main/monitoring) for platform changes and follow the active repository’s `AGENTS.md`. Edit this copy only for explicitly requested rollback maintenance.
+
 ## Before editing
 
 - Create a fresh branch from `main` using GitVersion naming conventions (e.g. `feature/<name>` or `hotfix/<name>`).

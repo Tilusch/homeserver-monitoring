@@ -1,11 +1,14 @@
 # homeserver-monitoring
 
+> [!IMPORTANT]
+> **Retired.** Submit changes to [Tilusch/homeserver/monitoring](https://github.com/Tilusch/homeserver/tree/main/monitoring). Access to the platform repository is required. Keep this copy and the instructions below for rollback. Renovate is disabled here.
+
 Lightweight monitoring for the k3s homeserver: kube-prometheus-stack (Prometheus Operator) collects metrics and Grafana shows them at `https://grafana.tilheini.ch`. Users sign in to Grafana through [Dex](https://github.com/Tilusch/homeserver-dex) (GitHub). It's a wrapper Helm chart, deployed by the `monitoring` Application in [homeserver-argocd](https://github.com/Tilusch/homeserver-argocd). That Application uses `ServerSideApply=true`, because the operator's CRDs are too big for a normal apply.
 
 ```
 Chart.yaml       # depends on prometheus-community/kube-prometheus-stack and grafana-community/grafana (pins versions)
 values.yaml      # upstream values under `kube-prometheus-stack:` and `grafana:`
-renovate.json    # Renovate: chart + GitHub Actions updates
+renovate.json    # disables updates in this retired repository
 .github/workflows/helm-template.yaml   # CI: lints and renders the chart and checks the rules on every PR
 ```
 
@@ -179,21 +182,17 @@ helm template monitoring . -n monitoring
 
 Commit `Chart.lock`. `charts/*.tgz` is git-ignored.
 
-## Renovate lookup
-
-The [shared lookup](https://github.com/Tilusch/homeserver-ci#renovate-lookup) checks this repository's dependencies on relevant PRs and daily at 01:17 UTC. It uses read-only access and opens no PRs. To retry, use **Actions → Renovate lookup → Run workflow**. Review the workflow pin in `.github/workflows/renovate-lookup.yaml` when approving shared CI updates.
-
 ## Rules
 
 Read [AGENTS.md](AGENTS.md) before editing. Human PRs and `feature/*` PRs opened through a user account may omit the `Rendered diff` line. Other agent PRs must include it. To assert an expectation use `none`, `versions` or the changed objects, for example `Rendered diff: Deployment grafana`. Append JSON pointers only to check the exact fields on an object.
 
 The default Grafana datasource must resolve to the HTTP port of a rendered Service whose selector points to a rendered Prometheus instance. The check also verifies the Grafana URL, Dex client ID, OAuth endpoints and Ingress issuer.
 
-The [shared README](https://github.com/Tilusch/homeserver-ci#readme) describes the checks, the report, manual review of Renovate PRs, [local verification](https://github.com/Tilusch/homeserver-ci#local-verification) and [updating the pinned checker](https://github.com/Tilusch/homeserver-ci#maintaining-the-shared-checks). After sync, confirm the running revision and [check the affected service](https://github.com/Tilusch/homeserver-argocd#check).
+The [shared README](https://github.com/Tilusch/homeserver-ci#readme) describes the checks, the report, [local verification](https://github.com/Tilusch/homeserver-ci#local-verification) and [updating the pinned checker](https://github.com/Tilusch/homeserver-ci#maintaining-the-shared-checks). After sync, confirm the running revision and [check the affected service](https://github.com/Tilusch/homeserver-argocd#check).
 
 ## Upgrading
 
-Renovate opens a pull request when a new chart is out. To upgrade by hand, bump `version` under `dependencies` in `Chart.yaml`, run `helm dependency update`, then commit and push. To update a dashboard, bump its `revision` in `values.yaml`.
+Upgrade the chart in [Tilusch/homeserver/monitoring](https://github.com/Tilusch/homeserver/tree/main/monitoring).
 
 Each chart version ships one version of its app, the `appVersion`. For Grafana:
 
